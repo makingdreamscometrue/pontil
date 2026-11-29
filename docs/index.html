@@ -458,6 +458,8 @@ header .connexion:hover{background:var(--blanc)}
 .panneau-recherche .champ:focus-within{border-color:var(--doux)}
 .panneau-recherche input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--texte);font:680 24px var(--f-titre);letter-spacing:-.025em;padding:16px 0}
 .panneau-recherche .indice{color:var(--doux);grid-column:1/-1}
+/* Téléphone : trois affiches par ligne dans la recherche (deux grandes cachaient le titre cherché sous les homonymes, 29/11/2026) */
+@media(max-width:600px){#rg.grille{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}#rg .legende{font-size:13px}#rg .legende .titre{font-size:14px;line-height:1.25}#rg .pct,#rg .garde{transform:scale(.85);transform-origin:top left}}
 .attente-page{color:var(--doux);text-align:center;padding:22vh 0;animation:fondu .4s .3s both}
 @media(max-width:600px){.chercher span{display:none}.chercher{padding:0 10px}}
 .zone-de{padding-top:8px}
@@ -629,22 +631,24 @@ header .connexion:hover{background:var(--blanc)}
  .fiche-tete .texte{display:block}
  .fiche-tete .texte>*{margin-bottom:12px}
  .fiche-tete h1{font-size:clamp(26px,7.6vw,34px);min-height:0}
- .fiche-tete .synopsis{clear:both;padding-top:6px}
- .fiche-tete .synopsis-texte{-webkit-line-clamp:3;font-size:15.5px;line-height:1.5}
- .fiche-tete .synopsis .source{display:none}
- .fiche-tete .synopsis.deplie .source{display:block}
+ :is(.fiche-tete,.fiche-plus) .synopsis{clear:both;padding-top:6px}
+ :is(.fiche-tete,.fiche-plus) .synopsis-texte{-webkit-line-clamp:2;font-size:15.5px;line-height:1.5}
+ :is(.fiche-tete,.fiche-plus) .synopsis .source{display:none}
+ :is(.fiche-tete,.fiche-plus) .synopsis.deplie .source{display:block}
  /* Genres sur une ligne qui défile, ambiances retirées de l'en-tête, quatre avis sur une seule rangée */
- .fiche-tete .genres{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}
- .fiche-tete .genres::-webkit-scrollbar{display:none}
- .fiche-tete .genres>*{flex:none}
- .fiche-tete .genres .amb{display:none}
+ :is(.fiche-tete,.fiche-plus) .genres{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}
+ :is(.fiche-tete,.fiche-plus) .genres::-webkit-scrollbar{display:none}
+ :is(.fiche-tete,.fiche-plus) .genres>*{flex:none}
+ :is(.fiche-tete,.fiche-plus) .genres .amb{display:none}
  #actions-fiche{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:0}
  #actions-fiche .bt{flex-direction:column;justify-content:center;gap:5px;padding:10px 2px;font-size:12px;white-space:nowrap}
  #actions-fiche .etat{grid-column:1/-1;margin:0}
  #actions-fiche .etat:empty{display:none}
- .fiche-tete .actions:has([aria-controls="menu-liste"]){margin-top:0}
- .fiche-tete .actions [aria-controls="menu-liste"]{background:none;border-color:transparent;padding:6px 0;color:var(--doux);font-size:14px}
- .fiche-tete .texte>#menu-liste[hidden]{display:none;margin:0}
+ :is(.fiche-tete,.fiche-plus) .actions:has([aria-controls="menu-liste"]){margin-top:0}
+ :is(.fiche-tete,.fiche-plus) .actions [aria-controls="menu-liste"]{background:none;border-color:transparent;padding:6px 0;color:var(--doux);font-size:14px}
+ :is(.fiche-tete .texte,.fiche-plus)>#menu-liste[hidden]{display:none;margin:0}
+ /* Les proches avant le résumé (29/11/2026) : la réponse est la raison de la visite, le résumé et les thèmes viennent juste après */
+ .fiche-plus{padding:0 18px}.fiche-plus>*{margin-bottom:12px}
  .fiche-page #proches{margin-top:22px}
 }
 /* ---------- Direction artistique du 11/11/2026 : « les affiches sont l'interface » ----------
@@ -888,7 +892,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <button class="haut" id="haut" aria-label="Revenir en haut" onclick="scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})"><svg aria-hidden="true"><use href="#haut"/></svg></button>
 <script src="langue.js?v=183616bd1b"></script>
-<script src="moteur.js?v=bc86241fbe"></script>
+<script src="moteur.js?v=d20898e207"></script>
 <script>
 let onglet = "film", data = null;
 const $ = s => document.querySelector(s);
@@ -1156,6 +1160,7 @@ function rendre(){
   : `<div class="vide">${ico(ICONE[onglet])}<span>${WEB && !Moteur.aimes().length ? "Il suffit d'un titre noté J'aime ou J'adore (Sans plus et Non merci ne comptent pas)." : "Rien d'assez proche de tes goûts ici pour l'instant."} <a href="#/gouts">Ajoute quelques titres</a> et les recos apparaissent.</span></div>`;
  // Sans goûts : on montre les incontournables à noter plutôt qu'un message
  const sansGouts = WEB && !tete && !filtresOn.size && !Moteur.aimes().length;
+ document.title = `${TITRE_ONGLET[onglet]} · Pontil`;
  m.innerHTML = `<h1 class="vh">${TITRE_ONGLET[onglet]}</h1>${WEB ? railSelection() : ""}${tete ? trio(trois) : sansGouts ? `<section class="section rang rang-${onglet}"><div class="tete"><h2>${ico(ICONE[onglet])}Les incontournables</h2></div><div class="grille">${Moteur.populaires(onglet, 60).filter(x => x.image).slice(0, 30).map(carte).join("")}</div></section>` : `<div class="section">${vide}</div>`}
   ${reste.length ? `<section class="section"><div class="tete"><h2>${TITRE_ONGLET[onglet]}</h2>${barreTri()}</div>${barreFiltres(onglet)}<div class="grille" id="grille-recos">${tries.slice(0, voir[onglet]).map(carte).join("")}</div>
    ${tries.length > voir[onglet] || (WEB && !fin[onglet] && taille < 400) ? `<div class="plus"><button class="bt" id="plus-recos" onclick="plusRecos()">${ico(ICONE[onglet])}${PLUS[onglet]}</button></div>` : ""}</section>` : ""}
@@ -1513,7 +1518,8 @@ async function gouts(){
  const compte = (d, n) => { const k = liste.filter(r => r.dom === d).length; return k ? `<span><b>${k}</b> ${n}</span>` : ""; };
  const profil = liste.length ? `<section class="profil"><div class="profil-texte"><h1>Ton profil</h1><p class="profil-nb">${compte("film", "films")}${compte("serie", "séries")}${compte("jeu", "jeux")}</p>${barresGouts(liste)}</div>
   ${fav.length ? `<div class="profil-mur" aria-hidden="true">${fav.map(r => `<i style="background-image:url('${esc(visuel(r))}')"></i>`).join("")}</div>` : ""}</section>` : "";
- m.innerHTML = `${profil}<div class="colonnes">
+ document.title = "Mes goûts · Pontil";
+ m.innerHTML = `${liste.length ? "" : '<h1 class="vh">Mes goûts</h1>'}${profil}<div class="colonnes">
   <div>
    <section class="panneau"><h2>Ajouter un titre</h2>
     <div class="champ">${ico("loupe")}<input id="q" placeholder="Interstellar, The Last of Us, Elden Ring..." autocomplete="off"></div>
@@ -1820,6 +1826,13 @@ async function fichePage(dom, id, ancre){
    </div>
   </div>
  </article>`;
+ // Téléphone : les proches (la réponse) remontent ; les thèmes et « Ajouter à une liste » descendent dessous, le résumé reste en
+ // tête sur 2 lignes (déplacé lui aussi, il tombait à 2 700 px, sous toute la grille) (29/11/2026)
+ if (matchMedia("(max-width: 760px)").matches) {
+  const plus = document.createElement("div"); plus.className = "fiche-plus";
+  plus.append(...[$(".fiche-tete .genres"), $('.fiche-tete [aria-controls="menu-liste"]')?.parentElement, $("#menu-liste")].filter(Boolean));
+  $("#proches").after(plus);
+ }
  // Lien vers une partie de la fiche (#/film/ID/score ou /avis) : le résumé arrive après coup et pousse la page,
  // on recale donc sur la partie visée, sauf si le visiteur a défilé entre-temps
  const cible = ancre && document.getElementById(ancre);
@@ -1883,7 +1896,8 @@ async function listePage(type, v){
  let res = null; try { res = await api.liste({...q, tri: triListe}); } catch {}
  if (vue !== "liste" || location.hash !== ici) return;
  if (!res){ m.innerHTML = `<section class="section">${vide("Liste indisponible pour le moment.")}</section>`; return appliquerDefile(); }
- m.innerHTML = `<section class="section"><div class="tete"><div><h2 class="titre-page">${esc(v)}</h2></div>
+ document.title = `${v} · Pontil`;
+ m.innerHTML = `<h1 class="vh">${esc(v)}</h1><section class="section"><div class="tete"><div><h2 class="titre-page">${esc(v)}</h2></div>
   <p class="nb-liste"><b>${nombre(res.total)}</b> titres</p>${segmentsTri(tris, triListe, "choisirTriListe")}</div>
   ${res.titres.length ? `<div class="grille">${res.titres.map(carte).join("")}</div>` : vide("Aucun titre dans le catalogue.")}</section>`;
  appliquerDefile();
@@ -1942,7 +1956,8 @@ function mentions(){
  vue = "mentions"; marquerNav(null);
  const m = $("#main"); m.className = "";
  const en = enAnglais(), t = (fr, an) => en ? an : fr;
- m.innerHTML = `<section class="section mentions"><div class="tete"><h2>${t("Mentions légales et licences", "Legal notice and licences")}</h2></div>
+ document.title = `${t("Mentions légales", "Legal notice")} · Pontil`;
+ m.innerHTML = `<h1 class="vh">${t("Mentions légales et licences", "Legal notice and licences")}</h1><section class="section mentions"><div class="tete"><h2>${t("Mentions légales et licences", "Legal notice and licences")}</h2></div>
   <h4>${t("Éditeur", "Publisher")}</h4>
   <p>Rayan Achmahou. ${t("Contact", "Contact")} : <a href="mailto:contact@pontil.fr">contact@pontil.fr</a> ${t("ou", "or")} <a href="https://github.com/makingdreamscometrue" target="_blank" rel="noopener">github.com/makingdreamscometrue</a>.</p>
   <h4>${t("Hébergement", "Hosting")}</h4>
@@ -1972,7 +1987,8 @@ async function mesListes(){
  vue = "listes"; marquerNav("gouts");
  const m = $("#main"), listes = lireListes(); m.className = "";
  const tous = await api.titres([...new Set(listes.flatMap(l => l.items))]), par = Object.fromEntries(tous.map(x => [x.id, x]));
- m.innerHTML = `<section class="section"><div class="tete"><div><h2>Mes listes</h2></div><p>Des films, des séries et des jeux dans une même liste. Partage-la d'un lien, sans compte.</p></div>
+ document.title = "Mes listes · Pontil";
+ m.innerHTML = `<h1 class="vh">Mes listes</h1><section class="section"><div class="tete"><div><h2>Mes listes</h2></div><p>Des films, des séries et des jeux dans une même liste. Partage-la d'un lien, sans compte.</p></div>
   <form class="champ-liste" onsubmit="event.preventDefault(); nouvelleListe(this.nom.value); mesListes()" style="display:flex;gap:8px;margin-bottom:16px">
    <input class="nom-liste" name="nom" maxlength="60" placeholder="Nouvelle liste : Ma liste d'automne" aria-label="Nom de la nouvelle liste" required><button class="bt plein">Créer</button></form>
   ${listes.length ? `<div class="mes-listes">${listes.map((l, k) => { const t = l.items.map(i => par[i]).filter(Boolean);
@@ -2073,7 +2089,7 @@ if (WEB) {
 else { setInterval(()=>fetch("/api/ping").catch(()=>{}), 10000); compter().then(router); }
 </script>
 <script src="vendor/supabase.js?v=34035ac76d"></script>
-<script src="compte.js?v=2c28a33085"></script>
+<script src="compte.js?v=13128a3aa9"></script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js"));</script>
 </body>
 </html>
