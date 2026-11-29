@@ -59,14 +59,14 @@ const Moteur = (() => {
   async function charger() {
     // Tendances de la semaine (tendances.py), mises à jour chaque jour : facultatives, le site marche sans.
     const facultatif = url => fetch(url).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-    const signaux = Promise.all([facultatif("tendances.json?v=f0dc530b64")]);
-    const amorce = await fetch("amorce.json?v=5d0fdadcbe").then(r => r.ok ? r.json() : null).catch(() => null);
+    const signaux = Promise.all([facultatif("tendances.json?v=263b0d8524")]);
+    const amorce = await fetch("amorce.json?v=8b234320aa").then(r => r.ok ? r.json() : null).catch(() => null);
     TENDANCES = {};
     for (const s of await signaux) for (const l of Object.values(s)) if (Array.isArray(l)) for (const [i, t] of l) TENDANCES[i] = Math.max(TENDANCES[i] || 0, t);
     // Réseau coupé en cours de route (métro) : on réessaie, le site reste utilisable sur l'amorce en attendant
     const tout = async () => {
       for (let essai = 0; ; essai++) {
-        try { installer(await (await fetch("catalogue.json?v=5d0fdadcbe")).json()); break; }
+        try { installer(await (await fetch("catalogue.json?v=8b234320aa")).json()); break; }
         catch (e) { if (!amorce || essai >= 5) throw e; await new Promise(r => setTimeout(r, 2000 * (essai + 1))); }
       }
       entier = true; finComplet();
