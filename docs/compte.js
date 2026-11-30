@@ -47,6 +47,33 @@ const SUPA_CLE = "sb_publishable_HzOqlGPtg9qhTVESavdHGw_ZLKp95f4";
       sb.from("visites").insert({page: (/^#\//.test(location.hash) ? location.hash : "#/").slice(0, 40), origine, langue: (navigator.language || "").slice(0, 10), mobile: matchMedia("(max-width: 700px)").matches, visiteur}).then(() => {});
     }
   } catch (e) { /* stockage bloqué : la visite n'est pas comptée */ }
+  // Départ (table « departs », 29/11/2026) : à la première sortie de l'onglet (fermé, autre appli, autre site), une ligne
+  // qui dit combien de temps, sur quelle vue, et ce qui a été fait avant. Sans elle on voyait qu'ils partent, pas où.
+  if (!moi) {
+    const t0 = Date.now(), nbNotes = () => { try { return Object.keys(JSON.parse(localStorage.getItem("tastebridge-profil"))?.notes || {}).filter(k => k !== "__listes").length; } catch (e) { return 0; } };
+    const notes0 = nbNotes();
+    let pages = 1, recherches = 0, defile = 0, parti = false;
+    addEventListener("hashchange", () => pages++);
+    addEventListener("action-visiteur", () => recherches++);
+    addEventListener("scroll", () => { const h = document.documentElement.scrollHeight; if (h > innerHeight) defile = Math.max(defile, Math.round(100 * (scrollY + innerHeight) / h)); }, {passive: true});
+    const vueActuelle = () => {
+      if (document.querySelector(".fond-recherche")) return "recherche";
+      const [, a = "", b] = location.hash.split("/");
+      if (!a || a === "accueil" || a === "moi") return "accueil";
+      if (["film", "serie", "jeu"].includes(a)) return b ? "fiche" : "recos";
+      return ["theme", "ambiance", "annee", "l"].includes(a) ? "liste" : a.slice(0, 20);
+    };
+    addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "hidden" || parti) return;
+      parti = true;
+      let origine = ""; try { const h = new URL(document.referrer).hostname; if (h !== location.hostname) origine = h.slice(0, 100); } catch (e) { /* arrivée directe */ }
+      fetch(SUPA_URL + "/rest/v1/departs", {method: "POST", keepalive: true,
+        headers: {apikey: SUPA_CLE, "Content-Type": "application/json", Prefer: "return=minimal"},
+        body: JSON.stringify({visiteur, secondes: Math.min(86400, Math.round((Date.now() - t0) / 1000)), vue: vueActuelle(), derniere: (/^#\//.test(location.hash) ? location.hash : "").slice(0, 60),  // jamais un retour de connexion (#access_token=...)
+         
+          pages: Math.min(10000, pages), notes: Math.max(0, nbNotes() - notes0), recherches, defile: Math.min(100, defile), mobile: matchMedia("(max-width: 700px)").matches, origine})}).catch(() => {});
+    });
+  }
   let user = null, envoi = null, applique = false;
 
   const css = document.createElement("style");

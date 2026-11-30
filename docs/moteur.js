@@ -59,7 +59,7 @@ const Moteur = (() => {
   async function charger() {
     // Tendances de la semaine (tendances.py), mises à jour chaque jour : facultatives, le site marche sans.
     const facultatif = url => fetch(url).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-    const signaux = Promise.all([facultatif("tendances.json?v=263b0d8524")]);
+    const signaux = Promise.all([facultatif("tendances.json?v=3d717e4d3d")]);
     const amorce = await fetch("amorce.json?v=8b234320aa").then(r => r.ok ? r.json() : null).catch(() => null);
     TENDANCES = {};
     for (const s of await signaux) for (const l of Object.values(s)) if (Array.isArray(l)) for (const [i, t] of l) TENDANCES[i] = Math.max(TENDANCES[i] || 0, t);
@@ -430,7 +430,7 @@ const Moteur = (() => {
     const note = i => meilleur.get(i)?.[0] || 0;
     choix.unshift(...choix.splice(0, Math.min(listes.length, choix.length)).sort((a, b) => note(b[1]) - note(a[1])));
     // Adaptations : aimer la série The Last of Us doit proposer d'abord le jeu The Last of Us (autre format, même licence)
-    const licence = t => simple((t || "").split(/[:–(]| - /)[0]).replace(/^the /, "").replace(/ (\d+|ii|iii|iv|v|vi)( .*)?$/, "").trim();
+    const licence = t => simple((t || "").split(/[:–(]| - /)[0]).replace(/^the /, "").replace(/ part ([ivx]+|\d+|one|two)$/, "").replace(/ (\d+|ii|iii|iv|v|vi)( .*)?$/, "").trim();
     const lic = new Set(ancres.filter(j => CAT[j].dom !== cible).flatMap(j => [licence(CAT[j].titre), licence(CAT[j].titre_en)]).filter(l => l.length >= 4));
     // Franchise Wikidata (licences.py) : relie aussi les titres qui ne partagent pas le nom exact
     // (Dragon Ball Z -> FighterZ, Sparking! ZERO), et les autres séries de la licence dans le même format
@@ -467,7 +467,7 @@ const Moteur = (() => {
   // Saga d'un titre : les deux premiers mots du titre anglais (même quand Wikidata ne range pas tous les épisodes dans la franchise), sinon la franchise (« Resident Evil 4 » -> « resident evil »)
   function saga(i) {
     const it = CAT[i];
-    const l = simple((it.titre_en || it.titre || "").split(/[:–(]| - /)[0]).replace(/^the /, "").replace(/ (\d+|ii|iii|iv|v|vi)( .*)?$/, "").trim();
+    const l = simple((it.titre_en || it.titre || "").split(/[:–(]| - /)[0]).replace(/^the /, "").replace(/ part ([ivx]+|\d+|one|two)$/, "").replace(/ (\d+|ii|iii|iv|v|vi)( .*)?$/, "").trim();
     const m = l.split(" ").filter(Boolean);  // les deux premiers mots : « resident evil requiem » et « resident evil 2 » vont ensemble
     return m.length >= 2 ? m.slice(0, 2).join(" ") : l.length >= 4 ? l : it.franchise ? String(it.franchise) : "";
   }
@@ -544,7 +544,7 @@ const Moteur = (() => {
       for (const [i, note] of Object.entries(p.notes)) if (CAT[i] && NOTES[note]) poids[i] = NOTES[note];
       const aimes = Object.keys(poids).filter(i => poids[i] > 0);
       if (!aimes.length) return null;
-      const licence = t => simple(t.split(/[:–(]| - /)[0]).replace(/^the /, "").replace(/ (\d+|ii|iii|iv|v|vi)( .*)?$/, "").trim();
+      const licence = t => simple(t.split(/[:–(]| - /)[0]).replace(/^the /, "").replace(/ part ([ivx]+|\d+|one|two)$/, "").replace(/ (\d+|ii|iii|iv|v|vi)( .*)?$/, "").trim();
       const licences = new Set(aimes.flatMap(i => [licence(CAT[i].titre), licence(CAT[i].titre_en)]).filter(l => l.length >= 4));
       const memeLicence = it => [it.titre, it.titre_en].some(t => { const s = " " + simple(t) + " "; return [...licences].some(l => s.includes(" " + l + " ")); });
       const exclus = new Set([...Object.keys(p.notes), ...affiches]);
@@ -569,8 +569,11 @@ const Moteur = (() => {
       // Dès la première lettre : avec une seule, seulement les titres qui commencent par elle (sinon presque tout correspond)
       q = simple(q); if (!q) return [];
       const ok = t => q.length < 2 ? t.startsWith(q) : t.includes(q);
+      // Le titre exact d'abord (« the last of us » : le jeu The Last of Us avant Part I), puis ceux qui commencent par la saisie
+      const rangQ = it => { const t = simples(it)[0]; return t === q ? 0 : t.startsWith(q) ? 1 : 2; };
       return Object.values(CAT).filter(it => { const [a, b] = simples(it); return ok(a) || ok(b); })
-        .sort((a, b) => (simples(a)[0].startsWith(q) ? 0 : 1) - (simples(b)[0].startsWith(q) ? 0 : 1) || b.qualite - a.qualite)
+        // Le titre connu d'abord : pour « Interstel », Interstellar passait au même rang qu'Interstella 5555 (29/11/2026)
+        .sort((a, b) => rangQ(a) - rangQ(b) || (connu(b) * 0.7 + b.qualite * 0.3) - (connu(a) * 0.7 + a.qualite * 0.3))
         .slice(0, 20).map(it => ({id: it.id, dom: it.dom, titre: it.titre, annee: it.annee, image: it.image, steam: it.steam, themes: it.themes.slice(0, 3), ...notesExt(it)}));
     },
     // Titres les plus acclamés d'un domaine, pour qu'un nouveau visiteur note quelques titres d'entrée
