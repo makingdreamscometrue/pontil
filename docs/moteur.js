@@ -59,7 +59,7 @@ const Moteur = (() => {
   async function charger() {
     // Tendances de la semaine (tendances.py), mises à jour chaque jour : facultatives, le site marche sans.
     const facultatif = url => fetch(url).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-    const signaux = Promise.all([facultatif("tendances.json?v=bc0c1bb70d")]);
+    const signaux = Promise.all([facultatif("tendances.json?v=c306e6eaa2")]);
     const amorce = await fetch("amorce.json?v=86f926b1c2").then(r => r.ok ? r.json() : null).catch(() => null);
     TENDANCES = {};
     for (const s of await signaux) for (const l of Object.values(s)) if (Array.isArray(l)) for (const [i, t] of l) TENDANCES[i] = Math.max(TENDANCES[i] || 0, t);
